@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Progreso Gamificado - Programación</title>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Iconos SVG simplificados
+    const Trophy = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+    const Flame = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 18.657A8 8 0 016.343 7.343S7 9 9 10c0-2 .5-5 2.986-7C14 5 16.09 5.777 17.656 7.343A7.975 7.975 0 0120 13a7.975 7.975 0 01-2.343 5.657z" /></svg>;
+    const Target = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+    const Star = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>;
+    const Zap = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>;
+    const CheckCircle = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+    const XCircle = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>;
+    const Award = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" /></svg>;
+    const TrendingUp = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>;
+    const Calendar = ({ className }) => <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>;
+
+    const GamifiedLearningTracker = () => {
+      const [currentWeek, setCurrentWeek] = useState(1);
+      const [totalXP, setTotalXP] = useState(0);
+      const [level, setLevel] = useState(1);
+      const [streak, setStreak] = useState(0);
+      const [dailyTasks, setDailyTasks] = useState({});
+      const [weeklyStats, setWeeklyStats] = useState([]);
+      const [showWeeklySummary, setShowWeeklySummary] = useState(false);
+      const [achievements, setAchievements] = useState([]);
+
+      const dailyTasksTemplate = {
+        monday: [
+          { id: 'm1', name: '📚 Teoría JavaScript (1.5h)', xp: 150, completed: false, time: '7:00-8:30', category: 'programming' },
+          { id: 'm2', name: '🏋️ Gimnasio', xp: 100, completed: false, time: 'Flexible', category: 'health' },
+          { id: 'm3', name: '🌍 Inglés (45min)', xp: 75, completed: false, time: 'Flexible', category: 'language' },
+          { id: 'm4', name: '💻 Práctica de código (2h)', xp: 200, completed: false, time: '15:00-17:00', category: 'programming' },
+          { id: 'm5', name: '🤖 Python/Automatización (1h)', xp: 100, completed: false, time: '20:00-21:00', category: 'programming' }
+        ],
+        tuesday: [
+          { id: 't1', name: '📚 Teoría JavaScript (1.5h)', xp: 150, completed: false, time: '7:00-8:30', category: 'programming' },
+          { id: 't2', name: '🏋️ Gimnasio', xp: 100, completed: false, time: 'Flexible', category: 'health' },
+          { id: 't3', name: '🌍 Inglés (45min)', xp: 75, completed: false, time: 'Flexible', category: 'language' },
+          { id: 't4', name: '💻 Práctica de código (2h)', xp: 200, completed: false, time: '15:00-17:00', category: 'programming' }
+        ],
+        wednesday: [
+          { id: 'w1', name: '📚 Teoría JavaScript (1.5h)', xp: 150, completed: false, time: '7:00-8:30', category: 'programming' },
+          { id: 'w2', name: '🏋️ Gimnasio', xp: 100, completed: false, time: 'Flexible', category: 'health' },
+          { id: 'w3', name: '🌍 Inglés (45min)', xp: 75, completed: false, time: 'Flexible', category: 'language' },
+          { id: 'w4', name: '💻 Práctica de código (2h)', xp: 200, completed: false, time: '15:00-17:00', category: 'programming' },
+          { id: 'w5', name: '🤖 Python/Automatización (1h)', xp: 100, completed: false, time: '20:00-21:00', category: 'programming' }
+        ],
+        thursday: [
+          { id: 'th1', name: '📚 Teoría JavaScript (1.5h)', xp: 150, completed: false, time: '7:00-8:30', category: 'programming' },
+          { id: 'th2', name: '🏋️ Gimnasio', xp: 100, completed: false, time: 'Flexible', category: 'health' },
+          { id: 'th3', name: '🌍 Inglés (45min)', xp: 75, completed: false, time: 'Flexible', category: 'language' },
+          { id: 'th4', name: '💻 Práctica de código (2h)', xp: 200, completed: false, time: '15:00-17:00', category: 'programming' }
+        ],
+        friday: [
+          { id: 'f1', name: '📚 Teoría JavaScript (1.5h)', xp: 150, completed: false, time: '7:00-8:30', category: 'programming' },
+          { id: 'f2', name: '🏋️ Gimnasio', xp: 100, completed: false, time: 'Flexible', category: 'health' },
+          { id: 'f3', name: '🌍 Inglés (45min)', xp: 75, completed: false, time: 'Flexible', category: 'language' },
+          { id: 'f4', name: '💻 Práctica de código (2h)', xp: 200, completed: false, time: '15:00-17:00', category: 'programming' },
+          { id: 'f5', name: '🤖 Python/Automatización (1h)', xp: 100, completed: false, time: '20:00-21:00', category: 'programming' },
+          { id: 'f6', name: '🎯 Revisión semanal (1h)', xp: 100, completed: false, time: '10:00-11:00', category: 'programming' }
+        ],
+        saturday: [
+          { id: 's1', name: '🧠 Descanso obligatorio', xp: 50, completed: false, time: 'Todo el día', category: 'health' }
+        ],
+        sunday: [
+          { id: 'su1', name: '🚀 Proyecto grande (opcional 3h)', xp: 300, completed: false, time: '10:00-13:00', optional: true, category: 'programming' }
+        ]
+      };
+
+      const achievementsList = [
+        { id: 'first_day', name: 'Primer Día', desc: 'Completaste tu primera sesión', icon: '🎯', unlocked: false },
+        { id: 'streak_3', name: 'En Racha', desc: '3 días consecutivos', icon: '🔥', unlocked: false },
+        { id: 'streak_7', name: 'Semana Completa', desc: '7 días consecutivos', icon: '⚡', unlocked: false },
+        { id: 'week_1', name: 'Primera Semana', desc: 'Completaste la semana 1', icon: '📅', unlocked: false },
+        { id: 'level_5', name: 'Nivel 5', desc: 'Alcanzaste nivel 5', icon: '🏆', unlocked: false },
+        { id: 'gym_warrior', name: 'Guerrero del Gym', desc: '5 días de gimnasio consecutivos', icon: '💪', unlocked: false },
+        { id: 'polyglot', name: 'Políglota', desc: '5 días de inglés consecutivos', icon: '🌍', unlocked: false },
+        { id: 'consistency', name: 'Consistente', desc: '80% de tareas completadas', icon: '🎖️', unlocked: false }
+      ];
+
+      useEffect(() => {
+        loadProgress();
+      }, []);
+
+      useEffect(() => {
+        const xpForNextLevel = level * 1000;
+        if (totalXP >= xpForNextLevel) {
+          setLevel(level + 1);
+          checkAchievements('level', level + 1);
+        }
+      }, [totalXP]);
+
+      const loadProgress = () => {
+        const saved = localStorage.getItem('learningProgress');
+        if (saved) {
+          const data = JSON.parse(saved);
+          setDailyTasks(data.dailyTasks || {});
+          setTotalXP(data.totalXP || 0);
+          setLevel(data.level || 1);
+          setStreak(data.streak || 0);
+          setCurrentWeek(data.currentWeek || 1);
+          setWeeklyStats(data.weeklyStats || []);
+          setAchievements(data.achievements || achievementsList);
+        } else {
+          setDailyTasks(initializeWeek());
+          setAchievements(achievementsList);
+        }
+      };
+
+      const saveProgress = (updatedTasks, updatedXP, updatedStreak, updatedStats, updatedAchievements) => {
+        const data = {
+          dailyTasks: updatedTasks,
+          totalXP: updatedXP,
+          level,
+          streak: updatedStreak,
+          currentWeek,
+          weeklyStats: updatedStats,
+          achievements: updatedAchievements
+        };
+        localStorage.setItem('learningProgress', JSON.stringify(data));
+      };
+
+      const initializeWeek = () => {
+        return JSON.parse(JSON.stringify(dailyTasksTemplate));
+      };
+
+      const toggleTask = (day, taskId) => {
+        const updatedTasks = { ...dailyTasks };
+        const task = updatedTasks[day].find(t => t.id === taskId);
+        
+        if (task) {
+          task.completed = !task.completed;
+          const xpChange = task.completed ? task.xp : -task.xp;
+          const newXP = Math.max(0, totalXP + xpChange);
+          
+          setDailyTasks(updatedTasks);
+          setTotalXP(newXP);
+          
+          if (task.completed) {
+            checkStreak(updatedTasks);
+            checkAchievements('task', updatedTasks);
+          }
+          
+          saveProgress(updatedTasks, newXP, streak, weeklyStats, achievements);
+        }
+      };
+
+      const checkStreak = (tasks) => {
+        const days = Object.keys(tasks);
+        let consecutiveDays = 0;
+        
+        for (let i = 0; i < days.length; i++) {
+          const dayTasks = tasks[days[i]].filter(t => !t.optional);
+          const allCompleted = dayTasks.every(t => t.completed);
+          if (allCompleted && dayTasks.length > 0) {
+            consecutiveDays++;
+          } else {
+            break;
+          }
+        }
+        
+        if (consecutiveDays > streak) {
+          setStreak(consecutiveDays);
+          checkAchievements('streak', consecutiveDays);
+        }
+      };
+
+      const checkAchievements = (type, value) => {
+        const updated = [...achievements];
+        let newUnlock = false;
+
+        if (type === 'task') {
+          const totalCompleted = Object.values(value).flat().filter(t => t.completed).length;
+          if (totalCompleted === 1 && !updated.find(a => a.id === 'first_day').unlocked) {
+            updated.find(a => a.id === 'first_day').unlocked = true;
+            newUnlock = true;
+          }
+
+          const gymDays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
+          const gymCompleted = gymDays.filter(day => 
+            value[day]?.some(t => t.category === 'health' && t.name.includes('Gimnasio') && t.completed)
+          ).length;
+          if (gymCompleted >= 5 && !updated.find(a => a.id === 'gym_warrior').unlocked) {
+            updated.find(a => a.id === 'gym_warrior').unlocked = true;
+            newUnlock = true;
+          }
+
+          const englishCompleted = gymDays.filter(day => 
+            value[day]?.some(t => t.category === 'language' && t.completed)
+          ).length;
+          if (englishCompleted >= 5 && !updated.find(a => a.id === 'polyglot').unlocked) {
+            updated.find(a => a.id === 'polyglot').unlocked = true;
+            newUnlock = true;
+          }
+        }
+
+        if (type === 'streak') {
+          if (value >= 3 && !updated.find(a => a.id === 'streak_3').unlocked) {
+            updated.find(a => a.id === 'streak_3').unlocked = true;
+            newUnlock = true;
+          }
+          if (value >= 7 && !updated.find(a => a.id === 'streak_7').unlocked) {
+            updated.find(a => a.id === 'streak_7').unlocked = true;
+            newUnlock = true;
+          }
+        }
+
+        if (type === 'level' && value >= 5 && !updated.find(a => a.id === 'level_5').unlocked) {
+          updated.find(a => a.id === 'level_5').unlocked = true;
+          newUnlock = true;
+        }
+
+        if (newUnlock) {
+          setAchievements(updated);
+        }
+      };
+
+      const generateWeeklySummary = () => {
+        const days = Object.keys(dailyTasks);
+        let totalTasksCompleted = 0;
+        let totalTasksPossible = 0;
+        let totalXPEarned = 0;
+        let bestDay = '';
+        let bestDayXP = 0;
+        let categoryStats = {
+          programming: { completed: 0, total: 0 },
+          health: { completed: 0, total: 0 },
+          language: { completed: 0, total: 0 }
+        };
+
+        const daySummary = days.map(day => {
+          const tasks = dailyTasks[day];
+          const completed = tasks.filter(t => t.completed).length;
+          const total = tasks.filter(t => !t.optional).length;
+          const xpEarned = tasks.filter(t => t.completed).reduce((sum, t) => sum + t.xp, 0);
+          
+          tasks.forEach(task => {
+            if (!task.optional && task.category) {
+              categoryStats[task.category].total++;
+              if (task.completed) {
+                categoryStats[task.category].completed++;
+              }
+            }
+          });
+
+          totalTasksCompleted += completed;
+          totalTasksPossible += total;
+          totalXPEarned += xpEarned;
+
+          if (xpEarned > bestDayXP) {
+            bestDayXP = xpEarned;
+            bestDay = day;
+          }
+
+          return {
+            day,
+            completed,
+            total,
+            xpEarned,
+            percentage: total > 0 ? Math.round((completed / total) * 100) : 0
+          };
+        });
+
+        const completionRate = totalTasksPossible > 0 
+          ? Math.round((totalTasksCompleted / totalTasksPossible) * 100) 
+          : 0;
+
+        const summary = {
+          week: currentWeek,
+          completionRate,
+          totalXPEarned,
+          totalTasksCompleted,
+          totalTasksPossible,
+          bestDay,
+          bestDayXP,
+          daySummary,
+          streak,
+          categoryStats
+        };
+
+        const updatedStats = [...weeklyStats, summary];
+        setWeeklyStats(updatedStats);
+        saveProgress(dailyTasks, totalXP, streak, updatedStats, achievements);
+        setShowWeeklySummary(true);
+      };
+
+      const startNewWeek = () => {
+        setCurrentWeek(currentWeek + 1);
+        setDailyTasks(initializeWeek());
+        setShowWeeklySummary(false);
+        saveProgress(initializeWeek(), totalXP, streak, weeklyStats, achievements);
+      };
+
+      const resetProgress = () => {
+        if (confirm('¿Seguro que quieres reiniciar todo el progreso?')) {
+          localStorage.removeItem('learningProgress');
+          setDailyTasks(initializeWeek());
+          setTotalXP(0);
+          setLevel(1);
+          setStreak(0);
+          setCurrentWeek(1);
+          setWeeklyStats([]);
+          setAchievements(achievementsList);
+        }
+      };
+
+      const getDayName = (day) => {
+        const names = {
+          monday: 'Lunes',
+          tuesday: 'Martes',
+          wednesday: 'Miércoles',
+          thursday: 'Jueves',
+          friday: 'Viernes',
+          saturday: 'Sábado',
+          sunday: 'Domingo'
+        };
+        return names[day];
+      };
+
+      const xpForNextLevel = level * 1000;
+      const xpProgress = ((totalXP % 1000) / 1000) * 100;
+
+      if (showWeeklySummary && weeklyStats.length > 0) {
+        const summary = weeklyStats[weeklyStats.length - 1];
+        
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 p-4 md:p-6">
+            <div className="max-w-4xl mx-auto">
+              <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6 md:p-8 shadow-2xl border border-white/20">
+                <div className="text-center mb-8">
+                  <Trophy className="w-16 h-16 md:w-20 md:h-20 mx-auto mb-4 text-yellow-400" />
+                  <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">
+                    ¡Semana {summary.week} Completada!
+                  </h1>
+                  <p className="text-lg md:text-xl text-purple-200">Resumen de tu desempeño</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
+                  <div className="bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl p-6 text-white">
+                    <Target className="w-10 h-10 mb-3" />
+                    <div className="text-3xl font-bold mb-1">{summary.completionRate}%</div>
+                    <div className="text-sm opacity-90">Tasa de Completitud</div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-yellow-500 to-orange-600 rounded-xl p-6 text-white">
+                    <Star className="w-10 h-10 mb-3" />
+                    <div className="text-3xl font-bold mb-1">{summary.totalXPEarned} XP</div>
+                    <div className="text-sm opacity-90">Experiencia Ganada</div>
+                  </div>
+
+                  <div className="bg-gradient-to-br from-red-500 to-pink-600 rounded-xl p-6 text-white">
+                    <Flame className="w-10 h-10 mb-3" />
+                    <div className="text-3xl font-bold mb-1">{summary.streak} días</div>
+                    <div className="text-sm opacity-90">Racha Máxima</div>
+                  </div>
+                </div>
+
+                <div className="bg-white/5 rounded-xl p-4 md:p-6 mb-6">
+                  <h3 className="text-lg md:text-xl font-bold text-white mb-4">Rendimiento por Categoría</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <div className="flex justify-between text-white mb-2 text-sm md:text-base">
+                        <span>💻 Programación</span>
+                        <span className="font-bold">
+                          {summary.categoryStats.programming.completed}/{summary.categoryStats.programming.total}
+                        </span>
+                      </div>
+                      <div className="bg-white/10 rounded-full h-3">
+                        <div 
+                          className="bg-gradient-to-r from-blue-400 to-cyan-500 h-3 rounded-full transition-all"
+                          style={{ width: `${(summary.categoryStats.programming.completed / summary.categoryStats.programming.total * 100) || 0}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-white mb-2 text-sm md:text-base">
+                        <span>🏋️ Salud & Fitness</span>
+                        <span className="font-bold">
+                          {summary.categoryStats.health.completed}/{summary.categoryStats.health.total}
+                        </span>
+                      </div>
+                      <div className="bg-white/10 rounded-full h-3">
+                        <div 
+                          className="bg-gradient-to-r from-green-400 to-emerald-500 h-3 rounded-full transition-all"
+                          style={{ width: `${(summary.categoryStats.health.completed / summary.categoryStats.health.total * 100) || 0}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-white mb-2 text-sm md:text-base">
+                        <span>🌍 Inglés</span>
+                        <span className="font-bold">
+                          {summary.categoryStats.language.completed}/{summary.categoryStats.language.total}
+                        </span>
+                      </div>
+                      <div className="bg-white/10 rounded-full h-3">
+                        <div 
+                          className="bg-gradient-to-r from-purple-400 to-pink-500 h-3 rounded-full transition-all"
+                          style={{ width: `${(summary.categoryStats.language.completed / summary.categoryStats.language.total * 100) || 0}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-white/5 rounded-xl p-4 md:p-6 mb-6">
+                  <h3 className="text-lg md:text-xl font-bold text-white mb-4">Desglose por Día</h3>
+                  <div className="space-y-3">
+                    {summary.daySummary.map(day => (
+                      <div key={day.day} className="flex flex-col md:flex-row md:items-center justify-between bg-white/5 rounded-lg p-4 gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="text-white font-semibold min-w-[100px]">
+                            {getDayName(day.day)}
+                          </span>
+                          <div className="flex gap-2">
+                            {day.percentage === 100 && <CheckCircle className="w-5 h-5 text-green-400" />}
+                            {day.percentage === 0 && <XCircle className="w-5 h-5 text-red-400" />}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <span className="text-purple-200 text-sm">{day.completed}/{day.total}</span>
+                          <span className="text-yellow-400 font-bold text-sm">{day.xpEarned} XP</span>
+                          <div className="w-24 bg-white/10 rounded-full h-2">
+                            <div 
+                              className="bg-gradient-to-
